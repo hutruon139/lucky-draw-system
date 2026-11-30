@@ -9,6 +9,23 @@ npm test
 npm run build
 ```
 
+## Hai route vận hành
+
+- `/`: chọn phần quay, không tự bắt đầu hoặc reset.
+- `/third-prize`: chỉ 15 giải ba, dừng hẳn tại màn Trao giải. Không chuyển sang giải lớn dù tiếp tục click/phím.
+- `/big-prize`: bắt đầu từ giải nhì → giải nhất → giải đặc biệt, dừng tại màn Trao giải đặc biệt.
+
+Mở hai link trên cùng domain chính của sự kiện. Mỗi phần có tiến độ và reset riêng. Mở hoặc refresh link không chọn lại người đang quay. Giữ một tab điều khiển cho mỗi phần; tab cùng phần dùng dữ liệu cũ sẽ bị khóa và yêu cầu tải lại, tránh ghi đè kết quả mới. Hai tab thuộc hai phần khác nhau có thể mở đồng thời.
+
+Kiểm tra trình duyệt tự động (Chromium và WebKit):
+
+```sh
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+Bộ kiểm tra chạy trên production build, bao gồm đủ 18 lượt trên hai route, quota, biên kết thúc, click ngoài nút Dừng, phím remote/bấm nhanh, reload giữa animation, reset/cancel riêng, chuyển phiên cũ, nhiều tab, lỗi ghi dữ liệu, lỗi tải ảnh và khung hình LED/laptop. Báo cáo nằm ở `playwright-report/index.html`; video/trace chỉ được giữ nếu test thất bại.
+
 ## Quy tắc
 
 - 15 giải ba → 1 giải nhì → 1 giải nhất → 1 giải đặc biệt; mỗi lượt một người.
@@ -46,10 +63,14 @@ Script xóa chữ mẫu trên màn Quay số và Công bố theo vị trí trong
 | Stand by | Bấm **Bắt đầu**, hoặc phím Space / Enter / → / PageDown |
 | Quay số | Bấm đúng nút **Dừng** hoặc các phím trên; bấm ngoài nút không dừng. Nút bị khóa khi đang giảm tốc/chờ công bố |
 | Công bố | Giải ba: bấm **Tiếp tục** để quay luôn lượt kế tiếp (sau người thứ 15 sang Trao giải). Giải khác: bấm chuột hoặc phím để sang Trao giải |
-| Trao giải | Bấm chuột hoặc phím để sang Stand by của giải tiếp theo |
+| Trao giải | Phần giải lớn: bấm chuột hoặc phím sang giải tiếp theo. Giải ba sau 15 lượt và giải đặc biệt: giữ nguyên màn Trao giải |
 
 Remote trình chiếu thường gửi PageDown / → nên dùng được. Khi mở trang, màn hình đen tới khi tải xong toàn bộ ảnh nền và font; mọi ảnh nền được giữ sẵn nên khi đổi màn, ảnh nền và số/chữ hiện cùng lúc. Sau mỗi lần đổi màn hình, app bỏ qua thao tác trong 0,8 giây để tránh bấm đúp. Sau khi hai ô số dừng, giữ mã 1,5 giây rồi công bố. Animation dùng requestAnimationFrame, vị trí theo thời gian và transform; thay đổi kích thước không thay đổi mã đích.
 
-Chỉ vận hành bằng một tab trình duyệt trên laptop (F11 để toàn màn hình) rồi mirror màn hình. Phiên được lưu tại localStorage `lucky_draw_2026_v3`; reload khi đang quay sẽ về Stand by với đúng người đã chọn, reload sau khi dừng sẽ khôi phục người trúng. Phiên quay tự do cũ ở key `v2` vẫn được giữ nhưng không được sử dụng cho luật quota mới. Để chạy thử lại, đóng các tab khác rồi nhấn phím **R** (không kèm Ctrl/Alt/Cmd) ở bất kỳ màn hình nào và xác nhận: app xóa đúng key này và về Stand by giải ba đầu tiên. Thao tác không thể hoàn tác; bấm Cancel để giữ nguyên kết quả và không nhấn R khi đang chạy sự kiện. Nếu dữ liệu đã lưu không hợp lệ hoặc không lưu được, app hiện thông báo lỗi; nhấn R và xác nhận để xóa dữ liệu lỗi và bắt đầu lại. Nếu không xóa được localStorage, app báo lỗi và giữ nguyên dữ liệu cũ.
+Vận hành trên laptop rồi mirror màn hình; dùng chế độ toàn màn hình của trình duyệt (macOS thường là Control + Command + F), zoom 100%. Phiên được lưu tại localStorage `lucky_draw_2026_v4_third` và `lucky_draw_2026_v4_big`. Reload khi đang quay về Stand by với đúng người đã chọn; reload sau khi dừng khôi phục người trúng. Nếu còn phiên kết hợp `lucky_draw_2026_v3`, mỗi route tự chuyển đúng kết quả và người đang chờ của phần đó; bản v3 vẫn được giữ nguyên. Phiên quay tự do `v2` không được sử dụng.
+
+Để chạy thử lại, đóng tab khác đang điều khiển cùng phần, nhấn **R** (không kèm Ctrl/Alt/Cmd) và xác nhận. Chỉ phần đang mở được reset: giải ba về Stand by giải ba, giải lớn về Stand by giải nhì; phần còn lại và bản lưu v3 không đổi. Reset ghi một phiên rỗng để reload không nhập lại kết quả v3. Bấm Cancel giữ nguyên kết quả. Nếu không ghi được dữ liệu, ứng dụng dừng và báo lỗi thay vì tiếp tục. Tab bị lỗi do kết quả thay đổi ở tab khác chỉ được tải lại, không được reset từ dữ liệu cũ.
+
+Tiến độ nằm trong trình duyệt/profile hiện tại, không tự đồng bộ giữa máy, trình duyệt hoặc domain khác nhau. Dùng đúng hai link của một domain chính xuyên suốt sự kiện.
 
 Chưa có âm thanh, nhập danh sách qua giao diện hay backend đồng bộ.

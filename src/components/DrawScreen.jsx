@@ -3,7 +3,7 @@ import { usePrizeFlow } from "./PrizeFlowManager";
 import Stage from "./Stage";
 import SlotMachine from "./SlotMachine";
 import FitText from "./FitText";
-import { SCREEN_IMAGES, screenImage } from "../screens";
+import { imagesForPrizes, screenImage } from "../screens";
 import { formatTicket } from "../logic/spin";
 
 const HOLD_MS = 1500;
@@ -17,8 +17,9 @@ const STOP_BUTTON = { left: 1168, top: 1345, width: 480, height: 126 };
 const CONTINUE_BUTTON = { left: 1168, top: 1345, width: 480, height: 126 };
 
 export default function DrawScreen() {
-  const { phase, prize, pending, lastPrize, start, stop, settled, next } = usePrizeFlow();
+  const { flow, phase, prize, pending, lastPrize, start, stop, settled, next } = usePrizeFlow();
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [holding, setHolding] = useState(false);
   useEffect(() => {
     if (!holding) return;
@@ -52,9 +53,15 @@ export default function DrawScreen() {
   const onSettled = useCallback(() => { setHolding(true); settled(); }, [settled]);
   const hasButton = screen === "standby" || screen === "spin" || (screen === "announce" && prize === "third");
 
+  if (loadError) return <main role="alert" className="card m-8 p-6 text-xl">
+    <p>Không tải được hình ảnh hoặc phông chữ của phần {flow.label}. Chưa thể quay thưởng.</p>
+    <button type="button" className="mt-6 rounded border px-5 py-3" onClick={() => window.location.reload()}>Tải lại trang</button>
+  </main>;
+
   return (
     <Stage onClick={hasButton ? undefined : advance}>
-      <Backgrounds current={ready && screenImage(prize, screen)} onReady={setReady} />
+      <Backgrounds current={ready && screenImage(prize, screen)} prizes={flow.prizes}
+        onReady={setReady} onError={setLoadError} />
       {ready && <>
         {screen === "standby" && <Hotspot box={START_BUTTON} label="Bắt đầu" onClick={advance} />}
         {screen === "spin" && <SlotMachine number={(pending ?? lastPrize).participant.number}
@@ -70,16 +77,18 @@ export default function DrawScreen() {
 
 // Every screen image stays mounted and a screen change only flips visibility. Swapping one <img>'s
 // src can reload the file asynchronously, which shows the new numbers on top of the old background.
-function Backgrounds({ current, onReady }) {
+function Backgrounds({ current, prizes, onReady, onError }) {
   const layer = useRef(null);
   useEffect(() => {
     let active = true;
     const images = [...layer.current.children].map(image => image.decode());
-    Promise.allSettled([...images, document.fonts?.load(DIGIT_FONT)]).then(() => { if (active) onReady(true); });
+    Promise.all([...images, document.fonts?.load(DIGIT_FONT)])
+      .then(() => { if (active) onReady(true); })
+      .catch(() => { if (active) onError(true); });
     return () => { active = false; };
-  }, [onReady]);
+  }, [onReady, onError]);
   return <div ref={layer}>
-    {SCREEN_IMAGES.map(src => <img key={src} src={src} alt="" decoding="sync" draggable={false}
+    {imagesForPrizes(prizes).map(src => <img key={src} src={src} alt="" decoding="sync" draggable={false}
       className="screen-image" style={{ visibility: src === current ? "visible" : "hidden" }} />)}
   </div>;
 }

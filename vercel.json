@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/third-prize",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/big-prize",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/third-prize/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/big-prize/",
+      "destination": "/index.html"
+    }
+  ]
+}
